@@ -90,6 +90,12 @@ impl<'a> XdrReader<'a> {
         let bytes = self.take(8)?;
         Ok(u64::from_be_bytes(bytes.try_into().unwrap()))
     }
+
+    // 4.6.  Floating-Point
+    pub fn read_f32(&mut self) -> Result<f32, XdrError> {
+        let bytes = self.take(4)?;
+        Ok(f32::from_be_bytes(bytes.try_into().unwrap()))
+    }
 }
 
 #[cfg(test)]
@@ -206,6 +212,39 @@ mod tests {
 
         assert_eq!(reader.read_u64().unwrap(), u64::MIN);
         assert_eq!(reader.read_u64().unwrap(), u64::MAX);
+        assert_eq!(reader.remaining(), 0);
+    }
+
+    // 4.6.  Floating-Point
+    fn assert_f32_close(a: f32, b: f32, rel_tol: f32, abs_tol: f32) {
+        if a.is_nan() && b.is_nan() {
+            return;
+        }
+
+        let diff = (a - b).abs();
+
+        if diff <= abs_tol {
+            return;
+        }
+
+        let largest = a.abs().max(b.abs());
+
+        assert!(
+            diff <= largest * rel_tol,
+            "left: {a}, right: {b}, diff: {diff}"
+        );
+    }
+
+    #[test]
+    fn test_read_f32_boundaries_sequential() {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&1.0f32.to_be_bytes());
+        buf.extend_from_slice(&(-1.0f32).to_be_bytes());
+
+        let mut reader = XdrReader::new(&buf);
+
+        assert_f32_close(reader.read_f32().unwrap(), 1.0, 1e-6, 1e-6);
+        assert_f32_close(reader.read_f32().unwrap(), -1.0, 1e-6, 1e-6);
         assert_eq!(reader.remaining(), 0);
     }
 }
