@@ -79,11 +79,36 @@ impl<'a> XdrReader<'a> {
             _ => Err(XdrError::InvalidBoolean(v)),
         }
     }
+
+    // 4.5.  Hyper Integer and Unsigned Hyper Integer
+    pub fn read_i64(&mut self) -> Result<i64, XdrError> {
+        let bytes = self.take(8)?;
+        Ok(i64::from_be_bytes(bytes.try_into().unwrap()))
+    }
+
+    pub fn read_u64(&mut self) -> Result<u64, XdrError> {
+        let bytes = self.take(8)?;
+        Ok(u64::from_be_bytes(bytes.try_into().unwrap()))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // 4.1.  Integer
+    #[test]
+    fn test_read_i32_boundaries_sequential() {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&i32::MIN.to_be_bytes());
+        buf.extend_from_slice(&i32::MAX.to_be_bytes());
+
+        let mut reader = XdrReader::new(&buf);
+
+        assert_eq!(reader.read_i32().unwrap(), i32::MIN);
+        assert_eq!(reader.read_i32().unwrap(), i32::MAX);
+        assert_eq!(reader.remaining(), 0);
+    }
 
     // 4.2.  Unsigned Integer
     #[test]
@@ -155,5 +180,32 @@ mod tests {
             }
             _ => panic!("expected InvalidBoolean error"),
         }
+    }
+
+    // 4.5.  Hyper Integer and Unsigned Hyper Integer
+    #[test]
+    fn test_read_i64_boundaries_sequential() {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&i64::MIN.to_be_bytes());
+        buf.extend_from_slice(&i64::MAX.to_be_bytes());
+
+        let mut reader = XdrReader::new(&buf);
+
+        assert_eq!(reader.read_i64().unwrap(), i64::MIN);
+        assert_eq!(reader.read_i64().unwrap(), i64::MAX);
+        assert_eq!(reader.remaining(), 0);
+    }
+
+    #[test]
+    fn test_read_u64_boundaries_sequential() {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&u64::MIN.to_be_bytes());
+        buf.extend_from_slice(&u64::MAX.to_be_bytes());
+
+        let mut reader = XdrReader::new(&buf);
+
+        assert_eq!(reader.read_u64().unwrap(), u64::MIN);
+        assert_eq!(reader.read_u64().unwrap(), u64::MAX);
+        assert_eq!(reader.remaining(), 0);
     }
 }
