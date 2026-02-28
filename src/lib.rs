@@ -9,6 +9,7 @@ pub enum XdrError {
     InvalidBoolean(i32),
     InvalidPadding,
     LengthOverflow,
+    InvalidUtf8(std::string::FromUtf8Error),
 }
 
 impl fmt::Display for XdrError {
@@ -19,6 +20,7 @@ impl fmt::Display for XdrError {
             XdrError::InvalidBoolean(msg) => write!(f, "invalid boolean: {msg}"),
             XdrError::InvalidPadding => write!(f, "invalid padding"),
             XdrError::LengthOverflow => write!(f, "length overflow"),
+            XdrError::InvalidUtf8(msg) => write!(f, "invalid UTF-8: {msg}"),
         }
     }
 }
@@ -126,6 +128,14 @@ impl<'a> XdrReader<'a> {
         let len_u32 = self.read_u32()?;
         let len = usize::try_from(len_u32).map_err(|_| XdrError::LengthOverflow)?;
         self.read_fixed_opaque(len)
+    }
+
+    // 4.11.  String
+    pub fn read_string(&mut self) -> Result<String, XdrError> {
+        let len_u32 = self.read_u32()?;
+        let len = usize::try_from(len_u32).map_err(|_| XdrError::LengthOverflow)?;
+        let bytes = self.read_fixed_opaque(len)?;
+        String::from_utf8(bytes).map_err(|e| XdrError::InvalidUtf8(e))
     }
 }
 
@@ -331,6 +341,34 @@ mod tests {
         let data = reader.read_opaque().unwrap();
 
         assert_eq!(data, b"abcde");
+        assert_eq!(reader.remaining(), 0);
+    }
+
+    // 4.11.  String
+    #[test]
+    fn test_read_string() {
+        const AIUEO_UTF8: &[u8] = &[
+            0xE3, 0x81, 0x82, // a
+            0xE3, 0x81, 0x84, // i
+            0xE3, 0x81, 0x86, // u
+            0xE3, 0x81, 0x88, // e
+            0xE3, 0x81, 0x8A, // o
+        ];
+
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&(AIUEO_UTF8.len() as u32).to_be_bytes());
+        buf.extend_from_slice(AIUEO_UTF8);
+
+        let pad = (4 - (AIUEO_UTF8.len() % 4)) % 4;
+        buf.extend_from_slice(&vec![0u8; pad]);
+
+        let mut reader = XdrReader::new(&buf);
+
+        let got = reader.read_string().unwrap();
+
+        let expected = String::from_utf8(AIUEO_UTF8.to_vec()).unwrap();
+
+        assert_eq!(got, expected);
         assert_eq!(reader.remaining(), 0);
     }
 }
