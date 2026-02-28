@@ -137,6 +137,18 @@ impl<'a> XdrReader<'a> {
         let bytes = self.read_fixed_opaque(len)?;
         String::from_utf8(bytes).map_err(|e| XdrError::InvalidUtf8(e))
     }
+
+    // 4.12.  Fixed-Length Array
+    pub fn read_fixed_array<T, F>(&mut self, n: usize, mut read_elem: F) -> Result<Vec<T>, XdrError>
+    where
+        F: FnMut(&mut Self) -> Result<T, XdrError>,
+    {
+        let mut v = Vec::with_capacity(n);
+        for _ in 0..n {
+            v.push(read_elem(self)?);
+        }
+        Ok(v)
+    }
 }
 
 #[cfg(test)]
@@ -369,6 +381,25 @@ mod tests {
         let expected = String::from_utf8(AIUEO_UTF8.to_vec()).unwrap();
 
         assert_eq!(got, expected);
+        assert_eq!(reader.remaining(), 0);
+    }
+
+    // 4.12.  Fixed-Length Array
+    #[test]
+    fn test_fixed_array() {
+        let mut buf = Vec::new();
+
+        buf.extend_from_slice(&123456u32.to_be_bytes());
+        buf.extend_from_slice(&555555u32.to_be_bytes());
+        buf.extend_from_slice(&999999u32.to_be_bytes());
+
+        let mut reader = XdrReader::new(&buf);
+
+        let u32_array = reader.read_fixed_array(3, |r| r.read_u32()).unwrap();
+
+        let expected = vec![123456u32, 555555u32, 999999u32];
+
+        assert_eq!(u32_array, expected);
         assert_eq!(reader.remaining(), 0);
     }
 }
