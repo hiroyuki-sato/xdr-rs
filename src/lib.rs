@@ -149,6 +149,16 @@ impl<'a> XdrReader<'a> {
         }
         Ok(v)
     }
+
+    // 4.13.  Variable-Length Array
+    pub fn read_array<T, F>(&mut self, read_elem: F) -> Result<Vec<T>, XdrError>
+    where
+        F: FnMut(&mut Self) -> Result<T, XdrError>,
+    {
+        let len_u32 = self.read_u32()?;
+        let len = usize::try_from(len_u32).map_err(|_| XdrError::LengthOverflow)?;
+        self.read_fixed_array(len, read_elem)
+    }
 }
 
 #[cfg(test)]
@@ -396,6 +406,26 @@ mod tests {
         let mut reader = XdrReader::new(&buf);
 
         let u32_array = reader.read_fixed_array(3, |r| r.read_u32()).unwrap();
+
+        let expected = vec![123456u32, 555555u32, 999999u32];
+
+        assert_eq!(u32_array, expected);
+        assert_eq!(reader.remaining(), 0);
+    }
+
+    // 4.13.  Variable-Length Array
+    #[test]
+    fn test_array() {
+        let mut buf = Vec::new();
+
+        buf.extend_from_slice(&3u32.to_be_bytes());
+        buf.extend_from_slice(&123456u32.to_be_bytes());
+        buf.extend_from_slice(&555555u32.to_be_bytes());
+        buf.extend_from_slice(&999999u32.to_be_bytes());
+
+        let mut reader = XdrReader::new(&buf);
+
+        let u32_array = reader.read_array(|r| r.read_u32()).unwrap();
 
         let expected = vec![123456u32, 555555u32, 999999u32];
 
