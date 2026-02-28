@@ -8,6 +8,7 @@ pub enum XdrError {
     InvalidData(&'static str),
     InvalidBoolean(i32),
     InvalidPadding,
+    LengthOverflow,
 }
 
 impl fmt::Display for XdrError {
@@ -17,6 +18,7 @@ impl fmt::Display for XdrError {
             XdrError::InvalidData(msg) => write!(f, "invalid data: {msg}"),
             XdrError::InvalidBoolean(msg) => write!(f, "invalid boolean: {msg}"),
             XdrError::InvalidPadding => write!(f, "invalid padding"),
+            XdrError::LengthOverflow => write!(f, "length overflow"),
         }
     }
 }
@@ -117,6 +119,13 @@ impl<'a> XdrReader<'a> {
         }
 
         Ok(buf[..n].to_vec())
+    }
+
+    // 4.10.  Variable-Length Opaque Data
+    pub fn read_opaque(&mut self) -> Result<Vec<u8>, XdrError> {
+        let len_u32 = self.read_u32()?;
+        let len = usize::try_from(len_u32).map_err(|_| XdrError::LengthOverflow)?;
+        self.read_fixed_opaque(len)
     }
 }
 
@@ -305,6 +314,23 @@ mod tests {
         assert!(result.is_err());
 
         assert!(matches!(result, Err(XdrError::InvalidPadding)));
+        assert_eq!(reader.remaining(), 0);
+    }
+
+    // 4.10.  Variable-Length Opaque Data
+    #[test]
+    fn test_read_opaque() {
+        let mut buf = Vec::new();
+
+        buf.extend_from_slice(&5u32.to_be_bytes());
+        buf.extend_from_slice(b"abcde");
+        buf.extend_from_slice(&[0, 0, 0]);
+
+        let mut reader = XdrReader::new(&buf);
+
+        let data = reader.read_opaque().unwrap();
+
+        assert_eq!(data, b"abcde");
         assert_eq!(reader.remaining(), 0);
     }
 }
