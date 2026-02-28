@@ -7,6 +7,7 @@ pub enum XdrError {
     UnexpectedEof,
     InvalidData(&'static str),
     InvalidBoolean(i32),
+    InvalidPadding,
 }
 
 impl fmt::Display for XdrError {
@@ -15,6 +16,7 @@ impl fmt::Display for XdrError {
             XdrError::UnexpectedEof => write!(f, "unexpected end of input"),
             XdrError::InvalidData(msg) => write!(f, "invalid data: {msg}"),
             XdrError::InvalidBoolean(msg) => write!(f, "invalid boolean: {msg}"),
+            XdrError::InvalidPadding => write!(f, "invalid padding"),
         }
     }
 }
@@ -98,6 +100,24 @@ impl<'a> XdrReader<'a> {
     }
     // 4.7.  Double-Precision Floating-Point (TODO)
     // 4.8.  Quadruple-Precision Floating-Point (TODO)
+
+    // 4.9.  Fixed-Length Opaque Data
+    pub fn read_fixed_opaque(&mut self, n: usize) -> Result<Vec<u8>, XdrError> {
+        // XDR: fixed-length opaque is padded with 0..3 zero bytes to a multiple of 4 bytes.
+        // RFC 4506 §4.9
+        let total = (n + 3) & !3; // round up to multiple of 4
+
+        let buf = self.take(total)?; // returns something like &[u8]
+
+        // Verify padding bytes are zero
+        for &b in &buf[n..total] {
+            if b != 0 {
+                return Err(XdrError::InvalidPadding);
+            }
+        }
+
+        Ok(buf[..n].to_vec())
+    }
 }
 
 #[cfg(test)]
@@ -252,4 +272,39 @@ mod tests {
 
     // 4.7.  Double-Precision Floating-Point (TODO)
     // 4.8.  Quadruple-Precision Floating-Point (TODO)
+
+    // 4.9.  Fixed-Length Opaque Data
+    #[test]
+    fn test_read_fixed_opaque() {
+        let mut buf = Vec::new();
+
+        buf.extend_from_slice(b"abcde");
+
+        buf.extend_from_slice(&[0, 0, 0]);
+
+        let mut reader = XdrReader::new(&buf);
+
+        let data = reader.read_fixed_opaque(5).unwrap();
+
+        assert_eq!(data, b"abcde");
+        assert_eq!(reader.remaining(), 0);
+    }
+
+    #[test]
+    fn test_read_invalid_padding_fixed_opaque() {
+        let mut buf = Vec::new();
+
+        buf.extend_from_slice(b"abcde");
+
+        buf.extend_from_slice(&[1, 2, 3]);
+
+        let mut reader = XdrReader::new(&buf);
+
+        let result = reader.read_fixed_opaque(5);
+
+        assert!(result.is_err());
+
+        assert!(matches!(result, Err(XdrError::InvalidPadding)));
+        assert_eq!(reader.remaining(), 0);
+    }
 }
