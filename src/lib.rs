@@ -6,6 +6,7 @@ use core::fmt;
 pub enum XdrError {
     UnexpectedEof,
     InvalidData(&'static str),
+    InvalidBoolean(i32),
 }
 
 impl fmt::Display for XdrError {
@@ -13,6 +14,7 @@ impl fmt::Display for XdrError {
         match self {
             XdrError::UnexpectedEof => write!(f, "unexpected end of input"),
             XdrError::InvalidData(msg) => write!(f, "invalid data: {msg}"),
+            XdrError::InvalidBoolean(msg) => write!(f, "invalid boolean: {msg}"),
         }
     }
 }
@@ -51,18 +53,31 @@ impl<'a> XdrReader<'a> {
         self.pos += pad;
     }
 
+    // 4.1.  Integer
     pub fn read_i32(&mut self) -> Result<i32, XdrError> {
         let bytes = self.take(4)?;
         Ok(i32::from_be_bytes(bytes.try_into().unwrap()))
     }
 
+    // 4.2.  Unsigned Integer
     pub fn read_u32(&mut self) -> Result<u32, XdrError> {
         let bytes = self.take(4)?;
         Ok(u32::from_be_bytes(bytes.try_into().unwrap()))
     }
 
+    // 4.3.  Enumeration
     pub fn read_enum(&mut self) -> Result<i32, XdrError> {
         self.read_i32()
+    }
+
+    // 4.4.  Boolean
+    pub fn read_boolean(&mut self) -> Result<bool, XdrError> {
+        let v = self.read_enum()?;
+        match v {
+            0 => Ok(false),
+            1 => Ok(true),
+            _ => Err(XdrError::InvalidBoolean(v)),
+        }
     }
 }
 
@@ -70,6 +85,7 @@ impl<'a> XdrReader<'a> {
 mod tests {
     use super::*;
 
+    // 4.2.  Unsigned Integer
     #[test]
     fn test_read_u32() {
         let buf = 0x1234_5678u32.to_be_bytes();
@@ -95,6 +111,7 @@ mod tests {
         assert_eq!(reader.remaining(), 0);
     }
 
+    // 4.3.  Enumeration
     #[test]
     fn test_enum() {
         let buf = 0x1i32.to_be_bytes();
@@ -105,5 +122,38 @@ mod tests {
 
         assert_eq!(value, 0x01);
         assert_eq!(reader.remaining(), 0);
+    }
+
+    // 4.4.  Boolean
+    #[test]
+    fn test_boolean() {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&0x1i32.to_be_bytes());
+        buf.extend_from_slice(&0x0i32.to_be_bytes());
+
+        let mut reader = XdrReader::new(&buf);
+
+        assert_eq!(reader.read_boolean().unwrap(), true);
+        assert_eq!(reader.read_boolean().unwrap(), false);
+        assert_eq!(reader.remaining(), 0);
+    }
+
+    #[test]
+    fn test_invalid_boolean() {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&3i32.to_be_bytes());
+
+        let mut reader = XdrReader::new(&buf);
+
+        let result = reader.read_boolean();
+
+        assert!(result.is_err());
+
+        match result {
+            Err(XdrError::InvalidBoolean(v)) => {
+                assert_eq!(v, 3);
+            }
+            _ => panic!("expected InvalidBoolean error"),
+        }
     }
 }
