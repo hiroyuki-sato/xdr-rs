@@ -96,6 +96,8 @@ impl<'a> XdrReader<'a> {
         let bytes = self.take(4)?;
         Ok(f32::from_be_bytes(bytes.try_into().unwrap()))
     }
+    // 4.7.  Double-Precision Floating-Point (TODO)
+    // 4.8.  Quadruple-Precision Floating-Point (TODO)
 }
 
 #[cfg(test)]
@@ -247,4 +249,7 @@ mod tests {
         assert_f32_close(reader.read_f32().unwrap(), -1.0, 1e-6, 1e-6);
         assert_eq!(reader.remaining(), 0);
     }
+
+    // 4.7.  Double-Precision Floating-Point (TODO)
+    // 4.8.  Quadruple-Precision Floating-Point (TODO)
 }
