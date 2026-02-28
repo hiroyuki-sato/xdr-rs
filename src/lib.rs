@@ -60,6 +60,10 @@ impl<'a> XdrReader<'a> {
         let bytes = self.take(4)?;
         Ok(u32::from_be_bytes(bytes.try_into().unwrap()))
     }
+
+    pub fn read_enum(&mut self) -> Result<i32, XdrError> {
+        self.read_i32()
+    }
 }
 
 #[cfg(test)]
@@ -88,6 +92,18 @@ mod tests {
 
         assert_eq!(reader.read_u32().unwrap(), u32::MIN);
         assert_eq!(reader.read_u32().unwrap(), u32::MAX);
+        assert_eq!(reader.remaining(), 0);
+    }
+
+    #[test]
+    fn test_enum() {
+        let buf = 0x1i32.to_be_bytes();
+
+        let mut reader = XdrReader::new(&buf);
+
+        let value = reader.read_enum().unwrap();
+
+        assert_eq!(value, 0x01);
         assert_eq!(reader.remaining(), 0);
     }
 }
