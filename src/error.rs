@@ -10,6 +10,7 @@ pub enum XdrError {
     InvalidPadding,
     LengthOverflow,
     InvalidUtf8(std::string::FromUtf8Error),
+    BufferTooLarge { attempted: usize, max: usize },
 }
 
 impl fmt::Display for XdrError {
@@ -21,6 +22,9 @@ impl fmt::Display for XdrError {
             XdrError::InvalidPadding => write!(f, "invalid padding"),
             XdrError::LengthOverflow => write!(f, "length overflow"),
             XdrError::InvalidUtf8(msg) => write!(f, "invalid UTF-8: {msg}"),
+            XdrError::BufferTooLarge { attempted, max } => {
+                write!(f, "buffer size {} exceeds maximum {}", attempted, max)
+            }
         }
     }
 }
