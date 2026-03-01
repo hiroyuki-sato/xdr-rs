@@ -92,6 +92,12 @@ impl XdrWriter {
     pub fn write_u64(&mut self, value: u64) -> Result<(), XdrError> {
         self.put_fixed(value.to_be_bytes())
     }
+
+    // XDR Sections 4.6–4.8 (Floating-Point types: float, double, quadruple)
+    // are not implemented.
+    //
+    // NFSv4 does not use floating-point types in its protocol definitions.
+    // Therefore, support for XDR floating-point encoding/decoding is omitted.
 }
 
 #[cfg(test)]
@@ -175,4 +181,10 @@ mod tests {
 
         assert_eq!(writer.as_bytes(), expected);
     }
+
+    // XDR Sections 4.6–4.8 (Floating-Point types: float, double, quadruple)
+    // are not implemented.
+    //
+    // NFSv4 does not use floating-point types in its protocol definitions.
+    // Therefore, support for XDR floating-point encoding/decoding is omitted.
 }
