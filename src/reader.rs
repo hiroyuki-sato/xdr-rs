@@ -147,6 +147,10 @@ impl<'a> XdrReader<'a> {
     // XDR 4.15 Discriminated Union is handled by combining existing reader functions
     // (read_i32/read_u32 + match on the discriminant + arm-specific decoders).
     // No dedicated union API is required.
+
+    // XDR 4.16 (Void), 4.17 (Constant), and 4.18 (Typedef)
+    // do not require dedicated implementation.
+    // Void encodes no data, Constant defines no data on the wire,
 }
 
 #[cfg(test)]
@@ -460,4 +464,9 @@ mod tests {
     // XDR 4.15 Discriminated Union is handled by combining existing reader functions
     // (read_i32/read_u32 + match on the discriminant + arm-specific decoders).
     // No dedicated union API is required.
+
+    // XDR 4.16 (Void), 4.17 (Constant), and 4.18 (Typedef)
+    // do not require dedicated implementation.
+    // Void encodes no data, Constant defines no data on the wire,
+    // and Typedef is only a type alias with no impact on encoding.
 }
