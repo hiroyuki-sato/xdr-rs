@@ -148,6 +148,21 @@ impl XdrWriter {
         self.write_u32(len_u32)?;
         self.put_bytes_padded4(&str.as_bytes())
     }
+
+    // 4.12.  Fixed-Length Array
+    pub fn write_fixed_array<T, F>(
+        &mut self,
+        elems: &[T],
+        mut write_elem: F,
+    ) -> Result<(), XdrError>
+    where
+        F: FnMut(&mut Self, &T) -> Result<(), XdrError>,
+    {
+        for e in elems {
+            write_elem(self, e)?;
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -286,6 +301,24 @@ mod tests {
         expected.extend_from_slice(AIUEO_UTF8);
 
         expected.push(0x00);
+        assert_eq!(writer.as_bytes(), expected);
+    }
+
+    // 4.12.  Fixed-Length Array
+    #[test]
+    fn test_fixed_array_u32() {
+        let values: [u32; 3] = [u32::MIN, 0, u32::MAX];
+
+        let mut writer = XdrWriter::new();
+        writer
+            .write_fixed_array(&values, |w, v| w.write_u32(*v))
+            .unwrap();
+
+        let mut expected = Vec::new();
+        expected.extend_from_slice(&u32::MIN.to_be_bytes());
+        expected.extend_from_slice(&0u32.to_be_bytes());
+        expected.extend_from_slice(&u32::MAX.to_be_bytes());
+
         assert_eq!(writer.as_bytes(), expected);
     }
 }
