@@ -118,6 +118,15 @@ impl XdrWriter {
     pub fn write_fixed_opaque(&mut self, bytes: &[u8]) -> Result<(), XdrError> {
         self.put_bytes(bytes)
     }
+
+    // 4.10.  Variable-Length Opaque Data
+    pub fn write_opaque(&mut self, bytes: &[u8]) -> Result<(), XdrError> {
+        let len = bytes.len();
+        let len_u32 = u32::try_from(len).map_err(|_| XdrError::LengthOverflow)?;
+
+        self.write_u32(len_u32)?;
+        self.put_bytes(bytes)
+    }
 }
 
 #[cfg(test)]
@@ -210,13 +219,27 @@ mod tests {
 
     // 4.9.  Fixed-Length Opaque Data
     #[test]
-    fn test_write_opaque() {
+    fn test_write_fixed_opaque() {
         let mut buf = Vec::new();
         buf.extend_from_slice(b"abcde");
         buf.extend_from_slice(&[0, 0, 0]);
 
         let mut writer = XdrWriter::new();
         writer.write_fixed_opaque(b"abcde").unwrap();
+
+        assert_eq!(writer.as_bytes(), buf);
+    }
+
+    // 4.10.  Variable-Length Opaque Data
+    #[test]
+    fn test_write_opaque() {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&5u32.to_be_bytes());
+        buf.extend_from_slice(b"abcde");
+        buf.extend_from_slice(&[0, 0, 0]);
+
+        let mut writer = XdrWriter::new();
+        writer.write_opaque(b"abcde").unwrap();
 
         assert_eq!(writer.as_bytes(), buf);
     }
