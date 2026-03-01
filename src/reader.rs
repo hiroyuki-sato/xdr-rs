@@ -142,6 +142,11 @@ impl<'a> XdrReader<'a> {
     {
         f(self)
     }
+
+    // 4.15.  Discriminated Union
+    // XDR 4.15 Discriminated Union is handled by combining existing reader functions
+    // (read_i32/read_u32 + match on the discriminant + arm-specific decoders).
+    // No dedicated union API is required.
 }
 
 #[cfg(test)]
@@ -416,7 +421,7 @@ mod tests {
         assert_eq!(reader.remaining(), 0);
     }
 
-    // 4.13.  Struct
+    // 4.14.  Struct
     #[derive(Debug, PartialEq)]
     struct DummyPerson {
         id: u32,
@@ -450,4 +455,9 @@ mod tests {
         assert_eq!(got, expected);
         assert_eq!(reader.remaining(), 0);
     }
+
+    // 4.15.  Discriminated Union
+    // XDR 4.15 Discriminated Union is handled by combining existing reader functions
+    // (read_i32/read_u32 + match on the discriminant + arm-specific decoders).
+    // No dedicated union API is required.
 }
