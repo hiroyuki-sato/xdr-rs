@@ -76,6 +76,11 @@ impl XdrWriter {
     // 4.3.  Enumeration
     // XDR enums are encoded as 32-bit signed integers (RFC 4506 §4.3).
     // Use write_i32() to encode enum values.
+
+    // 4.4.  Boolean
+    pub fn write_boolean(&mut self, value: bool) -> Result<(), XdrError> {
+        self.write_i32(value as i32)
+    }
 }
 
 #[cfg(test)]
@@ -115,4 +120,19 @@ mod tests {
     // 4.3.  Enumeration
     // XDR enums are encoded as 32-bit signed integers (RFC 4506 §4.3).
     // Use write_i32() to encode enum values.
+
+    // 4.4.  Boolean
+    #[test]
+    fn test_write_bolean() {
+        let mut writer = XdrWriter::new();
+
+        writer.write_boolean(true).unwrap();
+        writer.write_boolean(false).unwrap();
+
+        let mut expected = Vec::new();
+        expected.extend_from_slice(&1i32.to_be_bytes());
+        expected.extend_from_slice(&0i32.to_be_bytes());
+
+        assert_eq!(writer.as_bytes(), expected);
+    }
 }
