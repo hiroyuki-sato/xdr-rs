@@ -65,6 +65,21 @@ impl XdrWriter {
         Ok(())
     }
 
+    fn put_bytes(&mut self, bytes: &[u8]) -> Result<(), XdrError> {
+        let len = bytes.len();
+
+        // Calculate padding (0–3 bytes)
+        let pad = (4 - (len % 4)) % 4;
+
+        self.ensure_capacity_for(len + pad)?;
+        self.buf.extend_from_slice(bytes);
+
+        if pad != 0 {
+            self.buf.extend_from_slice(&[0u8; 3][..pad]);
+        }
+        Ok(())
+    }
+
     // 4.1.  Integer
     pub fn write_i32(&mut self, value: i32) -> Result<(), XdrError> {
         self.put_fixed(value.to_be_bytes())
@@ -98,6 +113,11 @@ impl XdrWriter {
     //
     // NFSv4 does not use floating-point types in its protocol definitions.
     // Therefore, support for XDR floating-point encoding/decoding is omitted.
+
+    // 4.9.  Fixed-Length Opaque Data
+    pub fn write_fixed_opaque(&mut self, bytes: &[u8]) -> Result<(), XdrError> {
+        self.put_bytes(bytes)
+    }
 }
 
 #[cfg(test)]
@@ -187,4 +207,17 @@ mod tests {
     //
     // NFSv4 does not use floating-point types in its protocol definitions.
     // Therefore, support for XDR floating-point encoding/decoding is omitted.
+
+    // 4.9.  Fixed-Length Opaque Data
+    #[test]
+    fn test_write_opaque() {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(b"abcde");
+        buf.extend_from_slice(&[0, 0, 0]);
+
+        let mut writer = XdrWriter::new();
+        writer.write_fixed_opaque(b"abcde").unwrap();
+
+        assert_eq!(writer.as_bytes(), buf);
+    }
 }
