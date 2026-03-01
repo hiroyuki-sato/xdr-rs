@@ -67,16 +67,26 @@ impl XdrWriter {
 
     fn put_bytes(&mut self, bytes: &[u8]) -> Result<(), XdrError> {
         let len = bytes.len();
+        if len % 4 != 0 {
+            return Err(XdrError::UnalignedWrite { len });
+        }
+        self.ensure_capacity_for(len)?;
+        self.buf.extend_from_slice(bytes);
+        Ok(())
+    }
 
-        // Calculate padding (0–3 bytes)
+    fn put_bytes_padded4(&mut self, bytes: &[u8]) -> Result<(), XdrError> {
+        let len = bytes.len();
         let pad = (4 - (len % 4)) % 4;
+        let total = len + pad;
 
-        self.ensure_capacity_for(len + pad)?;
+        self.ensure_capacity_for(total)?;
         self.buf.extend_from_slice(bytes);
 
         if pad != 0 {
             self.buf.extend_from_slice(&[0u8; 3][..pad]);
         }
+
         Ok(())
     }
 
@@ -116,7 +126,7 @@ impl XdrWriter {
 
     // 4.9.  Fixed-Length Opaque Data
     pub fn write_fixed_opaque(&mut self, bytes: &[u8]) -> Result<(), XdrError> {
-        self.put_bytes(bytes)
+        self.put_bytes_padded4(bytes)
     }
 
     // 4.10.  Variable-Length Opaque Data
@@ -125,7 +135,7 @@ impl XdrWriter {
         let len_u32 = u32::try_from(len).map_err(|_| XdrError::LengthOverflow)?;
 
         self.write_u32(len_u32)?;
-        self.put_bytes(bytes)
+        self.put_bytes_padded4(bytes)
     }
 
     // 4.11.  String
@@ -136,7 +146,7 @@ impl XdrWriter {
         let len_u32 = u32::try_from(len).map_err(|_| XdrError::LengthOverflow)?;
 
         self.write_u32(len_u32)?;
-        self.put_bytes(&str.as_bytes())
+        self.put_bytes_padded4(&str.as_bytes())
     }
 }
 

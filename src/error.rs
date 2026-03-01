@@ -11,6 +11,7 @@ pub enum XdrError {
     LengthOverflow,
     InvalidUtf8(std::string::FromUtf8Error),
     BufferTooLarge { attempted: usize, max: usize },
+    UnalignedWrite { len: usize },
 }
 
 impl fmt::Display for XdrError {
@@ -24,6 +25,9 @@ impl fmt::Display for XdrError {
             XdrError::InvalidUtf8(msg) => write!(f, "invalid UTF-8: {msg}"),
             XdrError::BufferTooLarge { attempted, max } => {
                 write!(f, "buffer size {} exceeds maximum {}", attempted, max)
+            }
+            XdrError::UnalignedWrite { len } => {
+                write!(f, "buffer size {} is not a multiple of 4", len)
             }
         }
     }
