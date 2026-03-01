@@ -65,6 +65,13 @@ impl XdrWriter {
         self.buf.extend_from_slice(&value.to_be_bytes());
         Ok(())
     }
+
+    // 4.2.  Unsigned Integer
+    pub fn write_u32(&mut self, value: u32) -> Result<(), XdrError> {
+        self.ensure_capacity_for(4)?;
+        self.buf.extend_from_slice(&value.to_be_bytes());
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -82,6 +89,21 @@ mod tests {
         let mut expected = Vec::new();
         expected.extend_from_slice(&i32::MIN.to_be_bytes());
         expected.extend_from_slice(&i32::MAX.to_be_bytes());
+
+        assert_eq!(writer.as_bytes(), expected);
+    }
+
+    // 4.2.  Unsigned Integer
+    #[test]
+    fn test_write_u32_boundaries() {
+        let mut writer = XdrWriter::new();
+
+        writer.write_u32(u32::MIN).unwrap();
+        writer.write_u32(u32::MAX).unwrap();
+
+        let mut expected = Vec::new();
+        expected.extend_from_slice(&u32::MIN.to_be_bytes());
+        expected.extend_from_slice(&u32::MAX.to_be_bytes());
 
         assert_eq!(writer.as_bytes(), expected);
     }
