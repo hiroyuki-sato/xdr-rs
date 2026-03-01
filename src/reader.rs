@@ -151,6 +151,19 @@ impl<'a> XdrReader<'a> {
     // XDR 4.16 (Void), 4.17 (Constant), and 4.18 (Typedef)
     // do not require dedicated implementation.
     // Void encodes no data, Constant defines no data on the wire,
+
+    // 4.19.  Optional-Data
+    pub fn read_optional<T, F>(&mut self, mut read_elem: F) -> Result<Option<T>, XdrError>
+    where
+        F: FnMut(&mut Self) -> Result<T, XdrError>,
+    {
+        let present = self.read_boolean()?;
+        if present {
+            Ok(Some(read_elem(self)?))
+        } else {
+            Ok(None)
+        }
+    }
 }
 
 #[cfg(test)]
@@ -469,4 +482,34 @@ mod tests {
     // do not require dedicated implementation.
     // Void encodes no data, Constant defines no data on the wire,
     // and Typedef is only a type alias with no impact on encoding.
+
+    // 4.19.  Optional-Data
+    #[test]
+    fn test_read_optional() {
+        let mut buf = Vec::new();
+
+        buf.extend_from_slice(&1u32.to_be_bytes()); // true
+
+        buf.extend_from_slice(&12345u32.to_be_bytes()); // name length
+
+        let mut reader = XdrReader::new(&buf);
+
+        let val = reader.read_optional(|r| r.read_u32()).unwrap();
+
+        assert_eq!(val, Some(12345u32));
+        assert_eq!(reader.remaining(), 0);
+    }
+    #[test]
+    fn test_read_optional_none() {
+        let mut buf = Vec::new();
+
+        buf.extend_from_slice(&0u32.to_be_bytes()); // false
+
+        let mut reader = XdrReader::new(&buf);
+
+        let val = reader.read_optional(|r| r.read_u32()).unwrap();
+
+        assert_eq!(val, None);
+        assert_eq!(reader.remaining(), 0);
+    }
 }
