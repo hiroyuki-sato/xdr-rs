@@ -72,6 +72,10 @@ impl XdrWriter {
         self.buf.extend_from_slice(&value.to_be_bytes());
         Ok(())
     }
+
+    // 4.3.  Enumeration
+    // XDR enums are encoded as 32-bit signed integers (RFC 4506 §4.3).
+    // Use write_i32() to encode enum values.
 }
 
 #[cfg(test)]
@@ -107,4 +111,8 @@ mod tests {
 
         assert_eq!(writer.as_bytes(), expected);
     }
+
+    // 4.3.  Enumeration
+    // XDR enums are encoded as 32-bit signed integers (RFC 4506 §4.3).
+    // Use write_i32() to encode enum values.
 }
