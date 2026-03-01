@@ -59,18 +59,20 @@ impl XdrWriter {
         self.buf.len()
     }
 
+    fn put_fixed<const N: usize>(&mut self, bytes: [u8; N]) -> Result<(), XdrError> {
+        self.ensure_capacity_for(N)?;
+        self.buf.extend_from_slice(&bytes);
+        Ok(())
+    }
+
     // 4.1.  Integer
     pub fn write_i32(&mut self, value: i32) -> Result<(), XdrError> {
-        self.ensure_capacity_for(4)?;
-        self.buf.extend_from_slice(&value.to_be_bytes());
-        Ok(())
+        self.put_fixed(value.to_be_bytes())
     }
 
     // 4.2.  Unsigned Integer
     pub fn write_u32(&mut self, value: u32) -> Result<(), XdrError> {
-        self.ensure_capacity_for(4)?;
-        self.buf.extend_from_slice(&value.to_be_bytes());
-        Ok(())
+        self.put_fixed(value.to_be_bytes())
     }
 
     // 4.3.  Enumeration
@@ -80,6 +82,15 @@ impl XdrWriter {
     // 4.4.  Boolean
     pub fn write_boolean(&mut self, value: bool) -> Result<(), XdrError> {
         self.write_i32(value as i32)
+    }
+
+    // 4.5.  Hyper Integer and Unsigned Hyper Integer
+    pub fn write_i64(&mut self, value: i64) -> Result<(), XdrError> {
+        self.put_fixed(value.to_be_bytes())
+    }
+
+    pub fn write_u64(&mut self, value: u64) -> Result<(), XdrError> {
+        self.put_fixed(value.to_be_bytes())
     }
 }
 
@@ -132,6 +143,35 @@ mod tests {
         let mut expected = Vec::new();
         expected.extend_from_slice(&1i32.to_be_bytes());
         expected.extend_from_slice(&0i32.to_be_bytes());
+
+        assert_eq!(writer.as_bytes(), expected);
+    }
+
+    // 4.5.  Hyper Integer and Unsigned Hyper Integer
+    #[test]
+    fn test_write_i64_boundaries() {
+        let mut writer = XdrWriter::new();
+
+        writer.write_i64(i64::MIN).unwrap();
+        writer.write_i64(i64::MAX).unwrap();
+
+        let mut expected = Vec::new();
+        expected.extend_from_slice(&i64::MIN.to_be_bytes());
+        expected.extend_from_slice(&i64::MAX.to_be_bytes());
+
+        assert_eq!(writer.as_bytes(), expected);
+    }
+
+    #[test]
+    fn test_write_u64_boundaries() {
+        let mut writer = XdrWriter::new();
+
+        writer.write_u64(u64::MIN).unwrap();
+        writer.write_u64(u64::MAX).unwrap();
+
+        let mut expected = Vec::new();
+        expected.extend_from_slice(&u64::MIN.to_be_bytes());
+        expected.extend_from_slice(&u64::MAX.to_be_bytes());
 
         assert_eq!(writer.as_bytes(), expected);
     }
