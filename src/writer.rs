@@ -127,6 +127,17 @@ impl XdrWriter {
         self.write_u32(len_u32)?;
         self.put_bytes(bytes)
     }
+
+    // 4.11.  String
+    pub fn write_string(&mut self, str: &str) -> Result<(), XdrError> {
+        let str_vec = &str.as_bytes();
+
+        let len = str_vec.len();
+        let len_u32 = u32::try_from(len).map_err(|_| XdrError::LengthOverflow)?;
+
+        self.write_u32(len_u32)?;
+        self.put_bytes(&str.as_bytes())
+    }
 }
 
 #[cfg(test)]
@@ -242,5 +253,29 @@ mod tests {
         writer.write_opaque(b"abcde").unwrap();
 
         assert_eq!(writer.as_bytes(), buf);
+    }
+
+    // 4.11.  String
+    const AIUEO_UTF8: &[u8] = &[
+        0xE3, 0x81, 0x82, // a
+        0xE3, 0x81, 0x84, // i
+        0xE3, 0x81, 0x86, // u
+        0xE3, 0x81, 0x88, // e
+        0xE3, 0x81, 0x8A, // o
+    ];
+
+    #[test]
+    fn test_string() {
+        let str = String::from_utf8(AIUEO_UTF8.to_vec()).unwrap();
+
+        let mut writer = XdrWriter::new();
+        writer.write_string(&str).unwrap();
+
+        let mut expected = Vec::new();
+        expected.extend_from_slice(&15u32.to_be_bytes());
+        expected.extend_from_slice(AIUEO_UTF8);
+
+        expected.push(0x00);
+        assert_eq!(writer.as_bytes(), expected);
     }
 }
