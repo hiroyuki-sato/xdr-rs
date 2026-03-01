@@ -134,6 +134,14 @@ impl<'a> XdrReader<'a> {
         let len = usize::try_from(len_u32).map_err(|_| XdrError::LengthOverflow)?;
         self.read_fixed_array(len, read_elem)
     }
+
+    // 4.14. Struct
+    pub fn read_struct<T, F>(&mut self, f: F) -> Result<T, XdrError>
+    where
+        F: FnOnce(&mut Self) -> Result<T, XdrError>,
+    {
+        f(self)
+    }
 }
 
 #[cfg(test)]
@@ -405,6 +413,41 @@ mod tests {
         let expected = vec![123456u32, 555555u32, 999999u32];
 
         assert_eq!(u32_array, expected);
+        assert_eq!(reader.remaining(), 0);
+    }
+
+    // 4.13.  Struct
+    #[derive(Debug, PartialEq)]
+    struct DummyPerson {
+        id: u32,
+        name: String,
+    }
+
+    fn read_person(r: &mut XdrReader) -> Result<DummyPerson, XdrError> {
+        let id = r.read_u32()?;
+        let name = r.read_string()?;
+        Ok(DummyPerson { id, name })
+    }
+
+    #[test]
+    fn test_read_struct() {
+        let mut buf = Vec::new();
+
+        buf.extend_from_slice(&123u32.to_be_bytes()); // id
+
+        buf.extend_from_slice(&3u32.to_be_bytes()); // name length
+        buf.extend_from_slice(b"bob");
+        buf.extend_from_slice(&[0u8; 1]); // padding
+
+        let mut reader = XdrReader::new(&buf);
+
+        let got = reader.read_struct(read_person).unwrap();
+        let expected = DummyPerson {
+            id: 123,
+            name: "bob".to_string(),
+        };
+
+        assert_eq!(got, expected);
         assert_eq!(reader.remaining(), 0);
     }
 }
