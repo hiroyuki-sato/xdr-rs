@@ -163,6 +163,16 @@ impl XdrWriter {
         }
         Ok(())
     }
+
+    // 4.13.  Variable-Length Array
+    pub fn write_array<T, F>(&mut self, elems: &[T], write_elem: F) -> Result<(), XdrError>
+    where
+        F: FnMut(&mut Self, &T) -> Result<(), XdrError>,
+    {
+        let len_u32 = u32::try_from(elems.len()).map_err(|_| XdrError::LengthOverflow)?;
+        self.write_u32(len_u32)?;
+        self.write_fixed_array(elems, write_elem)
+    }
 }
 
 #[cfg(test)]
@@ -315,6 +325,23 @@ mod tests {
             .unwrap();
 
         let mut expected = Vec::new();
+        expected.extend_from_slice(&u32::MIN.to_be_bytes());
+        expected.extend_from_slice(&0u32.to_be_bytes());
+        expected.extend_from_slice(&u32::MAX.to_be_bytes());
+
+        assert_eq!(writer.as_bytes(), expected);
+    }
+
+    // 4.13.  Variable-Length Array
+    #[test]
+    fn test_array_u32() {
+        let values: [u32; 3] = [u32::MIN, 0, u32::MAX];
+
+        let mut writer = XdrWriter::new();
+        writer.write_array(&values, |w, v| w.write_u32(*v)).unwrap();
+
+        let mut expected = Vec::new();
+        expected.extend_from_slice(&3u32.to_be_bytes());
         expected.extend_from_slice(&u32::MIN.to_be_bytes());
         expected.extend_from_slice(&0u32.to_be_bytes());
         expected.extend_from_slice(&u32::MAX.to_be_bytes());
