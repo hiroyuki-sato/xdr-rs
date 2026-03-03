@@ -181,6 +181,23 @@ impl XdrWriter {
     {
         f(self)
     }
+
+    // 4.15 Discriminated Union
+    // XDR discriminated unions are encoded as a discriminant (int/unsigned/enum)
+    // followed by the selected arm. For writing, this is handled by explicitly
+    // writing the discriminant (write_i32/write_u32) and then encoding the
+    // corresponding arm fields. No dedicated writer API is required.
+
+    // 4.16 Void
+    // Void encodes no data and therefore requires no writer implementation.
+
+    // 4.17 Constant
+    // Constant defines symbolic values only and has no representation on the wire.
+    // No writer implementation is required.
+
+    // 4.18 Typedef
+    // Typedef is a type alias and does not affect wire encoding.
+    // No dedicated writer implementation is required.
 }
 
 #[cfg(test)]
@@ -381,4 +398,21 @@ mod tests {
 
         assert_eq!(writer.as_bytes(), expected);
     }
+
+    // 4.15 Discriminated Union
+    // XDR discriminated unions are encoded as a discriminant (int/unsigned/enum)
+    // followed by the selected arm. For writing, this is handled by explicitly
+    // writing the discriminant (write_i32/write_u32) and then encoding the
+    // corresponding arm fields. No dedicated writer API is required.
+
+    // 4.16 Void
+    // Void encodes no data and therefore requires no writer implementation.
+
+    // 4.17 Constant
+    // Constant defines symbolic values only and has no representation on the wire.
+    // No writer implementation is required.
+
+    // 4.18 Typedef
+    // Typedef is a type alias and does not affect wire encoding.
+    // No dedicated writer implementation is required.
 }
