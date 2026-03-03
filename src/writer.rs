@@ -173,6 +173,14 @@ impl XdrWriter {
         self.write_u32(len_u32)?;
         self.write_fixed_array(elems, write_elem)
     }
+
+    // 4.14.  Structure
+    pub fn write_struct<F>(&mut self, f: F) -> Result<(), XdrError>
+    where
+        F: FnOnce(&mut Self) -> Result<(), XdrError>,
+    {
+        f(self)
+    }
 }
 
 #[cfg(test)]
@@ -345,6 +353,31 @@ mod tests {
         expected.extend_from_slice(&u32::MIN.to_be_bytes());
         expected.extend_from_slice(&0u32.to_be_bytes());
         expected.extend_from_slice(&u32::MAX.to_be_bytes());
+
+        assert_eq!(writer.as_bytes(), expected);
+    }
+
+    // 4.14.  Structure
+    #[test]
+    fn test_struct() {
+        let mut writer = XdrWriter::new();
+
+        writer
+            .write_struct(|w| {
+                w.write_u32(12345u32)?;
+                w.write_string("bob")?;
+                w.write_u64(99999u64)?;
+                Ok(())
+            })
+            .unwrap();
+
+        let mut expected = Vec::new();
+
+        expected.extend_from_slice(&12345u32.to_be_bytes());
+        expected.extend_from_slice(&(3u32).to_be_bytes());
+        expected.extend_from_slice(b"bob");
+        expected.push(0x00); // string padding
+        expected.extend_from_slice(&99999u64.to_be_bytes());
 
         assert_eq!(writer.as_bytes(), expected);
     }
