@@ -198,6 +198,29 @@ impl XdrWriter {
     // 4.18 Typedef
     // Typedef is a type alias and does not affect wire encoding.
     // No dedicated writer implementation is required.
+
+    // 4.19.  Optional-Data
+    // TODO
+    //
+    // separate two methods.
+    // write_optional_none(&mut self) -> Result<(), XdrError>
+    // write_optional_some<T, F>(&mut self, value: &T, mut write_value: F) -> Result<(), XdrError>
+    pub fn write_optional<T, F>(
+        &mut self,
+        value: Option<&T>,
+        mut write_value: F,
+    ) -> Result<(), XdrError>
+    where
+        F: FnMut(&mut Self, &T) -> Result<(), XdrError>,
+    {
+        match value {
+            None => self.write_boolean(false),
+            Some(v) => {
+                self.write_boolean(true)?;
+                write_value(self, v)
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -415,4 +438,36 @@ mod tests {
     // 4.18 Typedef
     // Typedef is a type alias and does not affect wire encoding.
     // No dedicated writer implementation is required.
+
+    // 4.19.  Optional-Data
+    #[test]
+    fn test_optional_true() {
+        let mut writer = XdrWriter::new();
+
+        let name = String::from("bob");
+        writer
+            .write_optional(Some(&name), |w, s| w.write_string(s))
+            .unwrap();
+
+        let mut expected = Vec::new();
+
+        expected.extend_from_slice(&1u32.to_be_bytes()); // true
+        expected.extend_from_slice(&3u32.to_be_bytes()); // length
+        expected.extend_from_slice(b"bob");
+        expected.push(0x00); // string padding
+
+        assert_eq!(writer.as_bytes(), expected);
+    }
+    #[test]
+    fn test_optional_false() {
+        let mut writer = XdrWriter::new();
+        //writer.write_optional(None::<u32>.as_ref(), |_, _v| Ok(())).unwrap();
+        //writer.write_optional::<u32, _>(None, |w, v| w.write_u32(*v)).unwrap();
+        writer.write_optional(None, |w, v| w.write_u32(*v)).unwrap();
+
+        let mut expected = Vec::new();
+        expected.extend_from_slice(&0u32.to_be_bytes()); // true
+
+        assert_eq!(writer.as_bytes(), expected);
+    }
 }
