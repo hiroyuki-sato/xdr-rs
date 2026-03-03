@@ -221,6 +221,11 @@ impl XdrWriter {
             }
         }
     }
+
+    // XDR 4.20 (Areas for Future Enhancement) does not define
+    // any concrete data types or encoding rules.
+    // It describes potential future extensions only,
+    // therefore no implementation is required.
 }
 
 #[cfg(test)]
@@ -470,4 +475,9 @@ mod tests {
 
         assert_eq!(writer.as_bytes(), expected);
     }
+
+    // XDR 4.20 (Areas for Future Enhancement) does not define
+    // any concrete data types or encoding rules.
+    // It describes potential future extensions only,
+    // therefore no implementation is required.
 }
