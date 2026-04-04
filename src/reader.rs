@@ -29,6 +29,7 @@ impl<'a> XdrReader<'a> {
         Ok(&self.buf[start..start + n])
     }
 
+    #[allow(dead_code)]
     fn align4(&mut self) {
         let pad = (4 - (self.pos % 4)) % 4;
         self.pos += pad;

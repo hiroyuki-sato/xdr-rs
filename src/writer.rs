@@ -65,6 +65,7 @@ impl XdrWriter {
         Ok(())
     }
 
+    #[allow(dead_code)]
     fn put_bytes(&mut self, bytes: &[u8]) -> Result<(), XdrError> {
         let len = bytes.len();
         if len % 4 != 0 {
